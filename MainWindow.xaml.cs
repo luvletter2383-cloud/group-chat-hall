@@ -640,18 +640,19 @@ public partial class MainWindow : Window
     private void RefreshContacts(List<MemberInfo> members, bool force)
     {
         var items = new List<ContactView>(); var sig = new System.Text.StringBuilder();
-        foreach (var m in members)
+        // 删掉的联系人只留在 deleted_members 里给历史消息查名字用，不再出现在联系人列表里。
+        foreach (var m in members.Where(x => !x.IsDeleted))
         {
             items.Add(new ContactView
             {
-                Id = m.Id, Name = m.Name + (m.IsDeleted ? "  （已删除）" : ""),
+                Id = m.Id, Name = m.Name,
                 Role = string.IsNullOrEmpty(m.Role) ? m.Kind : m.Role,
                 AvatarUri = Pack(m.Id),
                 StateText = PresenceLabel(m),
-                StateBrush = m.IsDeleted || m.Id == "owner" ? StateBrush(m) : StateBrush(m),
-                DeleteVisibility = m.Id != "owner" && !m.IsDeleted ? Visibility.Visible : Visibility.Collapsed
+                StateBrush = StateBrush(m),
+                DeleteVisibility = m.Id != "owner" ? Visibility.Visible : Visibility.Collapsed
             });
-            sig.Append(m.Id).Append(':').Append(m.State).Append(':').Append(m.PresenceText).Append(':').Append(m.IsDeleted).Append(';');
+            sig.Append(m.Id).Append(':').Append(m.State).Append(':').Append(m.PresenceText).Append(';');
         }
         if (!force && sig.ToString() == _contactSig) return;
         _contactSig = sig.ToString();

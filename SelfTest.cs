@@ -108,7 +108,7 @@ public static class SelfTest
 
             var ping = JsonDocument.Parse(http.GetStringAsync("/api/ping").GetAwaiter().GetResult()).RootElement;
             Trace("ping " + ping.GetRawText());
-            Check(ping.GetProperty("ok").GetBoolean() && ping.GetProperty("port").GetInt32() == port && ping.GetProperty("version").GetString() == "1.0.0", "HTTP 服务启动并回 ping（原生 1.0.0）");
+            Check(ping.GetProperty("ok").GetBoolean() && ping.GetProperty("port").GetInt32() == port && ping.GetProperty("version").GetString() == "1.0.1", "HTTP 服务启动并回 ping（原生 1.0.1）");
 
             async Task<JsonElement> Post(string path, object body, string? token = null)
             {
@@ -501,6 +501,10 @@ public static class SelfTest
                 Check(badKind.StatusCode == HttpStatusCode.BadRequest, "不支持的新成员类型被拒绝 400");
             using (var blankName = await http.PostAsJsonAsync("/api/members", new { name = "   ", kind = "Agent", role = "" }))
                 Check(blankName.StatusCode == HttpStatusCode.BadRequest, "空名字新成员被拒绝 400");
+
+            // 删掉的联系人名字可以重新接入（旧历史仍归旧 id），不再被「这个名字已经有人用了」拦住。
+            var readd = store.AddMember("xiaohe", "客户端", "重新接入");
+            Check(readd.ok, "删掉的联系人名字可以重新接入");
 
             Lines.Add($"SUMMARY total={Lines.Count} pass={Lines.Count(l => l.StartsWith("PASS"))} fail={Lines.Count(l => l.StartsWith("FAIL"))}");
             return _fail == 0 ? 0 : 1;

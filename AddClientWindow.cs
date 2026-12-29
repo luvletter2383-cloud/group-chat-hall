@@ -134,7 +134,7 @@ public sealed class AddClientWindow : Window
         _result.Children.Add(tokenBox);
         _result.Children.Add(T("把这个令牌交给对应客户端。它凭令牌用 POST /api/member/heartbeat 报在线、GET /api/member/inbox 接任务、POST /api/member/ack / working / reply / fail 回执，也能用 POST /api/member/send 主动发消息。令牌只存哈希，关掉这扇窗就看不到了。接法见 接入说明.md 与 接入示例\\member_client.py。", 12, FontWeights.Normal, 0x6E6E73, 12));
         var copy = LinkButton("复制接入信息", 13); copy.Style = (Style)Application.Current.FindResource("AccentBtn"); copy.Padding = new Thickness(18, 9, 18, 9); copy.HorizontalAlignment = HorizontalAlignment.Left; copy.Margin = new Thickness(0, 18, 0, 0);
-        copy.Click += (_, _) => { try { Clipboard.SetText($"地址：{_baseUrl}\n成员 ID：{r.id}\n令牌：{r.token}\n"); copy.Content = "已复制"; } catch { copy.Content = "复制失败，请手动选中"; } };
+        copy.Click += (_, _) => { try { Clipboard.SetText(CopyText(_baseUrl, r.id, r.token)); copy.Content = "已复制"; } catch { copy.Content = "复制失败，请手动选中"; } };
         var done = LinkButton("完成", 13); done.Background = B(0xF2F2F7); done.Foreground = B(0x3A3A3C); done.Padding = new Thickness(18, 9, 18, 9); done.Margin = new Thickness(8, 18, 0, 0); done.HorizontalAlignment = HorizontalAlignment.Left;
         done.Click += (_, _) => { DialogResult = true; Close(); };
         var row = new StackPanel { Orientation = Orientation.Horizontal }; row.Children.Add(copy); row.Children.Add(done); _result.Children.Add(row);
@@ -146,4 +146,27 @@ public sealed class AddClientWindow : Window
         Padding = new Thickness(12, 0, 12, 0), VerticalContentAlignment = VerticalAlignment.Center,
         Style = (Style)Application.Current.FindResource("ModernTextBox"), Margin = new Thickness(0, 0, 0, 0)
     };
+
+    // 复制给客户端 / Agent 的接入信息：地址、成员 ID、令牌，外加一段照着就能接的说明。
+    private static string CopyText(string baseUrl, string id, string token)
+    {
+        var u = baseUrl.TrimEnd('/');
+        return "群聊大厅接入信息\n" +
+               $"地址：{u}\n" +
+               $"成员 ID：{id}\n" +
+               $"令牌：{token}\n" +
+               "（令牌只显示这一次，存好，别发到群里、别写进日志）\n" +
+               "\n" +
+               "【给客户端 / Agent 的接入说明】\n" +
+               "你是群聊大厅的成员。凭上面的地址、成员 ID、令牌按下面几步接进来，完整说明见 接入说明.md，可运行的例子见 接入示例/member_client.py。\n" +
+               "令牌放 JSON body 的 token 字段，或者请求头 X-Member-Token: <令牌>。\n" +
+               $"1. 报在线：POST {u}/api/member/heartbeat，body {{\"token\":\"{token}\"}}\n" +
+               $"2. 等任务：GET {u}/api/member/inbox?wait=20&member_id={id}，头 X-Member-Token: <令牌>。长轮询最多等 30 秒，返回 papers[]，每张有 delivery_id、from、text、context。\n" +
+               $"3. 确认收到：POST {u}/api/member/ack，body {{\"delivery_id\":\"...\",\"token\":\"{token}\"}}\n" +
+               $"4. 开始干：POST {u}/api/member/working，body {{\"delivery_id\":\"...\",\"token\":\"{token}\"}}。活超过 30 分钟就每 10 分钟再调一次续期，不续期会被自动停止并解除忙碌。\n" +
+               $"5. 干完回话：POST {u}/api/member/reply，body {{\"delivery_id\":\"...\",\"text\":\"...\",\"token\":\"{token}\"}}；干不了用 {u}/api/member/fail，body {{\"delivery_id\":\"...\",\"note\":\"原因\",\"token\":\"{token}\"}}。\n" +
+               $"6. 主动发消息：POST {u}/api/member/send，body {{\"text\":\"...\",\"token\":\"{token}\",\"mentions\":[\"对方成员ID\"]}}。不写 mentions 就只落大厅，不叫别人。\n" +
+               "规矩：一位成员同一时间最多 20 张没结的单；手上有「正在干」的单时 inbox 只回 working 单号、不发新单，先 reply 或 fail 结掉再拿下一张。\n" +
+               "循环跑：heartbeat → inbox(wait=20) → ack → working → 干活 → reply。\n";
+    }
 }

@@ -1065,7 +1065,8 @@ public sealed partial class HallStore
             using (var chk = c.CreateCommand())
             {
                 chk.Transaction = tx;
-                chk.CommandText = "SELECT 1 FROM members WHERE name=$n COLLATE NOCASE UNION ALL SELECT 1 FROM deleted_members WHERE name=$n COLLATE NOCASE LIMIT 1";
+                // 重名只查还在的联系人：删掉的人名字可以重新接入（新 id、新令牌，旧历史仍归旧 id）。
+                chk.CommandText = "SELECT 1 FROM members WHERE name=$n COLLATE NOCASE LIMIT 1";
                 chk.Parameters.AddWithValue("$n", name);
                 if (chk.ExecuteScalar() != null) return (false, "这个名字已经有人用了", "", "");
             }
