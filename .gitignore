@@ -1,0 +1,11 @@
+bin/
+obj/
+publish/
+publish_*/
+data/
+*.user
+*.db
+*.db-shm
+*.db-wal
+selftest-*.txt
+selftest-*.log
